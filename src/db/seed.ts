@@ -11,7 +11,7 @@ async function main() {
 
   // Reset in dependency order so the seed is repeatable.
   await db.execute(
-    sql`TRUNCATE appointments, time_off, working_hours, doctor_services, doctors, services, users RESTART IDENTITY CASCADE`,
+    sql`TRUNCATE rate_limits, appointments, time_off, working_hours, doctor_services, doctors, services, users RESTART IDENTITY CASCADE`,
   );
 
   const [admin, patient, drAmal, drKarim] = await db
