@@ -6,9 +6,9 @@ import { validationFailure, type ActionResult } from "@/lib/action-result";
 import { sendMail } from "@/lib/mailer";
 import { env } from "@/lib/env";
 import { requireUser } from "@/features/auth/dal";
-import { bookingConfirmationEmail, cancellationEmail } from "@/features/notifications/emails";
+import { bookingConfirmationEmail, cancellationEmail, rescheduleEmail } from "@/features/notifications/emails";
 import { BookingError } from "./errors";
-import { bookAppointment, cancelAppointment, getAppointmentDetail, markOutcome } from "./service";
+import { bookAppointment, cancelAppointment, getAppointmentDetail, markOutcome, rescheduleAppointment } from "./service";
 
 const bookSchema = z.object({
   doctorId: z.uuid(),
@@ -88,6 +88,39 @@ export async function cancelAction(appointmentId: string): Promise<ActionResult>
     return { ok: true };
   } catch (err) {
     return failure(err, "cancel");
+  }
+}
+
+export async function rescheduleAction(appointmentId: string, startsAt: string): Promise<ActionResult> {
+  const user = await requireUser();
+  const parsed = z.object({ id: z.uuid(), startsAt: z.iso.datetime() }).safeParse({ id: appointmentId, startsAt });
+  if (!parsed.success) return { ok: false, error: "Invalid request" };
+
+  try {
+    const { previousStartsAt } = await rescheduleAppointment({
+      appointmentId: parsed.data.id,
+      newStartsAt: new Date(parsed.data.startsAt),
+      actor: user,
+    });
+    const detail = await getAppointmentDetail(parsed.data.id);
+    if (detail) {
+      sendMail({
+        to: detail.patientEmail,
+        ...rescheduleEmail({
+          patientName: detail.patientName,
+          doctorName: detail.doctorName,
+          serviceName: detail.serviceName,
+          startsAt: detail.startsAt,
+          previousStartsAt,
+          timeZone: env().CLINIC_TIMEZONE,
+          clinicName: clinicName(),
+        }),
+      }).catch((e) => console.error("reschedule email failed", e));
+    }
+    refreshViews();
+    return { ok: true };
+  } catch (err) {
+    return failure(err, "reschedule");
   }
 }
 

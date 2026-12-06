@@ -53,7 +53,7 @@ async function loadBookable(doctorId: string, serviceId: string, d: Db) {
 
 /** Bookable start times for one doctor, one service, one clinic-local day. */
 export async function getSlots(
-  params: { doctorId: string; serviceId: string; date: string } & Clock,
+  params: { doctorId: string; serviceId: string; date: string; ignoreAppointmentId?: string } & Clock,
   d: Db = db,
 ): Promise<Date[]> {
   const now = params.now ?? new Date();
@@ -78,6 +78,7 @@ export async function getSlots(
           eq(appointments.status, "booked"),
           lt(appointments.startsAt, bounds.end),
           gt(appointments.endsAt, bounds.start),
+          params.ignoreAppointmentId ? ne(appointments.id, params.ignoreAppointmentId) : undefined,
         ),
       ),
     d
@@ -202,6 +203,80 @@ export async function cancelAppointment(
   return updated;
 }
 
+/**
+ * Move a booked appointment to another slot with the same doctor and service.
+ * Patients follow the same notice rule as cancelling; staff can move any appointment.
+ * The update is a single statement guarded by the same no-overlap constraint as booking.
+ */
+export async function rescheduleAppointment(
+  params: { appointmentId: string; newStartsAt: Date; actor: Actor } & Clock,
+  d: Db = db,
+) {
+  const now = params.now ?? new Date();
+  const timeZone = env().CLINIC_TIMEZONE;
+  const { appointment, isStaff } = await loadForActor(params.appointmentId, params.actor, d);
+
+  if (appointment.status !== "booked") {
+    throw new BookingError("INVALID_STATE", "Only upcoming appointments can be rescheduled.");
+  }
+  const cutoff = new Date(appointment.startsAt.getTime() - CANCEL_NOTICE_HOURS * 3_600_000);
+  if (!isStaff && now > cutoff) {
+    throw new BookingError(
+      "INVALID_STATE",
+      `Appointments can be changed up to ${CANCEL_NOTICE_HOURS} hours before they start. Please call the clinic.`,
+    );
+  }
+  if (params.newStartsAt.getTime() === appointment.startsAt.getTime()) {
+    throw new BookingError("INVALID_STATE", "That is already your appointment time.");
+  }
+
+  const { service } = await loadBookable(appointment.doctorId, appointment.serviceId, d);
+  // Offer slots as if this appointment weren't there, so it can move by less than its own length.
+  const slots = await getSlots(
+    {
+      doctorId: appointment.doctorId,
+      serviceId: appointment.serviceId,
+      date: localDateOf(params.newStartsAt, timeZone),
+      ignoreAppointmentId: appointment.id,
+      now,
+    },
+    d,
+  );
+  if (!slots.some((s) => s.getTime() === params.newStartsAt.getTime())) {
+    throw new BookingError("INVALID_SLOT", "That time is no longer available. Please choose another slot.");
+  }
+
+  const endsAt = new Date(params.newStartsAt.getTime() + service.durationMinutes * 60_000);
+  const clashes = await d
+    .select({ start: appointments.startsAt, end: appointments.endsAt })
+    .from(appointments)
+    .where(
+      and(
+        eq(appointments.patientId, appointment.patientId),
+        eq(appointments.status, "booked"),
+        ne(appointments.id, appointment.id),
+        lt(appointments.startsAt, endsAt),
+        gt(appointments.endsAt, params.newStartsAt),
+      ),
+    );
+  if (clashes.length > 0) {
+    throw new BookingError("PATIENT_CONFLICT", "You already have another appointment at that time.");
+  }
+
+  try {
+    const [updated] = await d
+      .update(appointments)
+      .set({ startsAt: params.newStartsAt, endsAt })
+      .where(and(eq(appointments.id, appointment.id), eq(appointments.status, "booked")))
+      .returning();
+    if (!updated) throw new BookingError("INVALID_STATE", "Only upcoming appointments can be rescheduled.");
+    return { appointment: updated, previousStartsAt: appointment.startsAt };
+  } catch (err) {
+    if (isExclusionViolation(err)) throw new BookingError("SLOT_TAKEN", "Sorry, someone just booked that slot.");
+    throw err;
+  }
+}
+
 /** Staff-only: record the outcome of a visit once it has started. */
 export async function markOutcome(
   params: { appointmentId: string; status: Extract<AppointmentStatus, "completed" | "no_show">; actor: Actor } & Clock,
@@ -223,6 +298,9 @@ export async function markOutcome(
 
 const detailColumns = {
   id: appointments.id,
+  patientId: appointments.patientId,
+  doctorId: appointments.doctorId,
+  serviceId: appointments.serviceId,
   startsAt: appointments.startsAt,
   endsAt: appointments.endsAt,
   status: appointments.status,
