@@ -17,10 +17,6 @@ export async function setSessionCookie(user: PublicUser) {
   });
 }
 
-export async function clearSessionCookie() {
-  (await cookies()).delete(SESSION_COOKIE);
-}
-
 /** The signed-in user, re-read from the database so role changes and deletions take effect immediately. */
 export const getCurrentUser = cache(async (): Promise<PublicUser | null> => {
   const session = await verifySession((await cookies()).get(SESSION_COOKIE)?.value);
