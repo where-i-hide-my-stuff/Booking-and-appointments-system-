@@ -9,12 +9,15 @@ Online appointment booking for a medical clinic. Patients choose a service, a do
 | ![Booking wizard showing real availability](docs/screenshots/03-booking.png) | ![Patient appointment list](docs/screenshots/04-my-appointments.png) |
 | **Admin dashboard** | **Doctor schedule** |
 | ![Admin dashboard with status filters](docs/screenshots/05-admin.png) | ![Doctor's daily schedule](docs/screenshots/06-doctor.png) |
+| **Manage services** | **Manage a doctor** |
+| ![Admin services screen](docs/screenshots/08-admin-services.png) | ![Admin doctor screen with hours and time off](docs/screenshots/09-admin-doctor.png) |
 
 ## Features
 
 - **Real availability.** Slots come from each doctor's weekly working hours, minus existing bookings and time off, with a minimum-notice rule. Times display in the clinic's timezone no matter where the visitor is.
 - **No double bookings, even under load.** A PostgreSQL `EXCLUDE` constraint rejects overlapping bookings for the same doctor, so correctness doesn't depend on application code winning a race. A test fires six simultaneous requests at one slot and asserts exactly one succeeds.
 - **Three roles.** Patients book and cancel; doctors see their own schedule and record outcomes; admins see everything. Permissions are enforced on the server, not just hidden in the UI.
+- **Clinic management for admins.** Add and edit services, add doctors (with an optional login), choose which services each doctor offers, set weekly working hours with split shifts, and block out time off. Time off can't overlap appointments that are already booked, and hiding a service or doctor never deletes history.
 - **Cancellation rules.** Patients can cancel up to 2 hours before; staff can always cancel.
 - **Email confirmations** on booking and cancellation (logged to the console by default; see [Email](#email)).
 - **Accessible, responsive UI** with light and dark themes, keyboard-friendly radio groups and labelled form errors.
@@ -58,7 +61,7 @@ docker compose run --rm migrate npm run db:seed   # optional demo data
 |---|---|
 | `npm test` | Unit and integration tests (Vitest) against the `clinic_test` database |
 | `npm run test:coverage` | Same, with coverage |
-| `npm run test:e2e` | Browser tests (Playwright): register, book, cancel, race for a slot, access control |
+| `npm run test:e2e` | Browser tests (Playwright): register, book, cancel, race for a slot, access control, admin management |
 | `npm run typecheck` · `npm run lint` | Static checks |
 
 CI runs all of these on every push and pull request (`.github/workflows/ci.yml`).
@@ -70,6 +73,7 @@ src/
   app/                  Routes and pages (thin; they call into features)
   features/
     appointments/       Availability logic, booking service, actions, booking UI
+    admin/              Management of services, doctors, hours and time off
     auth/               Sessions, registration/login, route protection
     catalog/            Services and doctors queries
     notifications/      Email templates
@@ -101,6 +105,5 @@ The migration enables the `btree_gist` extension, which Neon, Supabase and the o
 ## Possible next steps
 
 - Rescheduling an appointment in one step
-- Admin screens for editing services, doctors and working hours (currently managed via seed/SQL)
 - Rate limiting on login, and email verification
 - Reminder emails via a scheduled job
