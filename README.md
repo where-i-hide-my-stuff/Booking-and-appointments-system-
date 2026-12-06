@@ -1,33 +1,41 @@
 # Clinic Booking System
 
-Appointment booking for a medical clinic: patients pick a service, a doctor and a time slot; staff manage the schedule.
+Online appointment booking for a medical clinic. Patients choose a service, a doctor and a time slot; doctors see their day; admins oversee every appointment.
 
-> **Status: work in progress.** The data layer and scheduling logic are done and tested. Authentication, booking actions, the UI, end-to-end tests, CI and Docker are still to come (see Roadmap).
+> Portfolio project. The clinic, doctors and patients in the demo data are fictional.
 
-## Stack
+| Booking flow | My appointments |
+|---|---|
+| ![Booking wizard showing real availability](docs/screenshots/03-booking.png) | ![Patient appointment list](docs/screenshots/04-my-appointments.png) |
+| **Admin dashboard** | **Doctor schedule** |
+| ![Admin dashboard with status filters](docs/screenshots/05-admin.png) | ![Doctor's daily schedule](docs/screenshots/06-doctor.png) |
 
-Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · PostgreSQL 16 · Drizzle ORM · Zod · Vitest · Playwright
+## Features
 
-## What exists so far
+- **Real availability.** Slots come from each doctor's weekly working hours, minus existing bookings and time off, with a minimum-notice rule. Times display in the clinic's timezone no matter where the visitor is.
+- **No double bookings, even under load.** A PostgreSQL `EXCLUDE` constraint rejects overlapping bookings for the same doctor, so correctness doesn't depend on application code winning a race. A test fires six simultaneous requests at one slot and asserts exactly one succeeds.
+- **Three roles.** Patients book and cancel; doctors see their own schedule and record outcomes; admins see everything. Permissions are enforced on the server, not just hidden in the UI.
+- **Cancellation rules.** Patients can cancel up to 2 hours before; staff can always cancel.
+- **Email confirmations** on booking and cancellation (logged to the console by default; see [Email](#email)).
+- **Accessible, responsive UI** with light and dark themes, keyboard-friendly radio groups and labelled form errors.
 
-- **Schema** (`src/db/schema.ts`): users with roles (patient / doctor / admin), services, doctors, working hours, time off, appointments.
-- **Double-booking prevention in the database.** A PostgreSQL `EXCLUDE` constraint (`drizzle/0001_no_double_booking.sql`) rejects overlapping booked appointments for the same doctor, so two simultaneous requests cannot both win a slot.
-- **Slot availability** (`src/features/appointments/availability.ts`): a pure, timezone-aware function that turns working hours, existing bookings and a minimum-notice rule into bookable slots. It is DST-safe and independent of the host machine's timezone.
-- **Seed data** for a demo clinic (`npm run db:seed`).
+## Tech stack
+
+Next.js 16 (App Router, Server Actions) · React 19 · TypeScript · Tailwind CSS 4 · PostgreSQL 16 · Drizzle ORM · Zod · React Hook Form · TanStack Query · jose (JWT sessions) · bcryptjs · Vitest · Playwright · GitHub Actions · Docker
 
 ## Getting started
 
-Requires Node 22+ and PostgreSQL 16.
+Requires Node 22+ and PostgreSQL 16 (or Docker).
 
 ```bash
-cp .env.example .env        # then edit SESSION_SECRET
+cp .env.example .env          # set SESSION_SECRET: openssl rand -base64 32
 npm install
-npm run db:migrate
-npm run db:seed
-npm run dev
+npm run db:migrate            # creates tables and the no-overlap constraint
+npm run db:seed               # demo clinic, doctors, services and accounts
+npm run dev                   # http://localhost:3000
 ```
 
-Create the databases once if needed:
+Create the databases once if you don't have them:
 
 ```sql
 CREATE USER clinic WITH PASSWORD 'clinic' CREATEDB;
@@ -35,27 +43,64 @@ CREATE DATABASE clinic OWNER clinic;
 CREATE DATABASE clinic_test OWNER clinic;
 ```
 
-## Scripts
+**Demo accounts** (password `Password123!`): `patient@clinic.test` · `dr.amal@clinic.test` · `admin@clinic.test`
 
-| Command | What it does |
+### With Docker
+
+```bash
+docker compose up --build
+docker compose run --rm migrate npm run db:seed   # optional demo data
+```
+
+## Testing
+
+| Command | What it runs |
 |---|---|
-| `npm run dev` | Start the dev server |
-| `npm test` | Run unit and integration tests against `clinic_test` |
-| `npm run typecheck` | TypeScript check |
-| `npm run lint` | ESLint |
-| `npm run db:generate` | Generate a migration from schema changes |
-| `npm run db:migrate` | Apply migrations |
-| `npm run db:seed` | Reset and load demo data |
+| `npm test` | Unit and integration tests (Vitest) against the `clinic_test` database |
+| `npm run test:coverage` | Same, with coverage |
+| `npm run test:e2e` | Browser tests (Playwright): register, book, cancel, race for a slot, access control |
+| `npm run typecheck` · `npm run lint` | Static checks |
 
-## Roadmap
+CI runs all of these on every push and pull request (`.github/workflows/ci.yml`).
 
-- [x] Database schema and migrations
-- [x] Slot availability logic with tests
-- [ ] Booking service (book, cancel, reschedule) with integration tests
-- [ ] Authentication and role-based access
-- [ ] Patient booking flow and appointment list
-- [ ] Admin and doctor dashboards
-- [ ] Email confirmations
-- [ ] Playwright end-to-end tests
-- [ ] GitHub Actions CI
-- [ ] Docker and docker-compose
+## Project structure
+
+```
+src/
+  app/                  Routes and pages (thin; they call into features)
+  features/
+    appointments/       Availability logic, booking service, actions, booking UI
+    auth/               Sessions, registration/login, route protection
+    catalog/            Services and doctors queries
+    notifications/      Email templates
+  db/                   Drizzle schema, client, migrate and seed scripts
+  components/ui/        Small shared UI primitives
+  lib/                  Env validation, formatting, helpers
+drizzle/                SQL migrations (including the hand-written constraints)
+tests/                  Integration helpers and Playwright end-to-end tests
+docs/                   Architecture notes and decision records
+```
+
+More detail in [docs/architecture.md](docs/architecture.md) and the [decision records](docs/adr).
+
+## Deploying
+
+GitHub Pages can't host this app, because it needs a server and a database. A good free setup is **Vercel** (app) plus **Neon** or **Supabase** (Postgres):
+
+1. Create a Postgres database and copy its connection string.
+2. From your machine, run `DATABASE_URL="<connection string>" npm run db:migrate` (and `db:seed` for demo data).
+3. Import this repo in Vercel and set `DATABASE_URL`, `SESSION_SECRET`, `CLINIC_TIMEZONE` and `NEXT_PUBLIC_CLINIC_NAME`.
+4. Deploy. Pushes to `main` redeploy automatically.
+
+The migration enables the `btree_gist` extension, which Neon, Supabase and the official Postgres image all allow.
+
+## Email
+
+`src/lib/mailer.ts` logs messages to the server console so the project runs without external accounts. To send real email, implement `sendMail` with a provider such as Resend, Postmark or SES. Nothing else needs to change.
+
+## Possible next steps
+
+- Rescheduling an appointment in one step
+- Admin screens for editing services, doctors and working hours (currently managed via seed/SQL)
+- Rate limiting on login, and email verification
+- Reminder emails via a scheduled job
