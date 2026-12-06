@@ -4,7 +4,7 @@ import { doctorServices, doctors, services, users, workingHours } from "@/db/sch
 
 export async function resetDb() {
   await db.execute(
-    sql`TRUNCATE appointments, time_off, working_hours, doctor_services, doctors, services, users RESTART IDENTITY CASCADE`,
+    sql`TRUNCATE rate_limits, appointments, time_off, working_hours, doctor_services, doctors, services, users RESTART IDENTITY CASCADE`,
   );
 }
 

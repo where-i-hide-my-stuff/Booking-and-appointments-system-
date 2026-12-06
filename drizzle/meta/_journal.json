@@ -15,6 +15,13 @@
       "when": 1796228296755,
       "tag": "0001_no_double_booking",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796581076597,
+      "tag": "0002_rate_limits",
+      "breakpoints": true
     }
   ]
 }

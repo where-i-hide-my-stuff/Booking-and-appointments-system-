@@ -78,6 +78,48 @@ test.describe("booking", () => {
     await expect(page.getByText("Cancelled")).toBeVisible();
   });
 
+  test("a patient can reschedule an appointment to another time", async ({ page }) => {
+    await register(page, "mover");
+    await chooseSlotFlow(page, upcomingWorkday());
+    const slots = page.getByRole("radiogroup", { name: "Available times" }).getByRole("radio");
+    await slots.first().click();
+    await page.getByRole("button", { name: "Confirm booking" }).click();
+    await expect(page.getByRole("heading", { name: /You're booked in/ })).toBeVisible();
+
+    await page.goto("/appointments");
+    await page.getByRole("link", { name: "Reschedule" }).click();
+    await expect(page.getByRole("heading", { name: "Reschedule appointment" })).toBeVisible();
+
+    const newSlots = page.getByRole("radiogroup", { name: "Available times" }).getByRole("radio");
+    await expect(newSlots.first()).toBeVisible();
+    const newTime = (await newSlots.last().innerText()).trim();
+    await newSlots.last().click();
+    await page.getByRole("button", { name: /^Move to/ }).click();
+    await expect(page.getByRole("heading", { name: "Appointment moved" })).toBeVisible();
+
+    await page.getByRole("link", { name: "Back to my appointments" }).click();
+    await expect(page.getByText(newTime, { exact: true })).toBeVisible();
+    await expect(page.getByText("General Consultation · Dr. Amal Khoury")).toHaveCount(1);
+  });
+
+  test("someone else's appointment cannot be rescheduled", async ({ browser }) => {
+    const [ctxA, ctxB] = [await browser.newContext(), await browser.newContext()];
+    const [a, b] = [await ctxA.newPage(), await ctxB.newPage()];
+    await register(a, "owner");
+    await register(b, "intruder");
+    await chooseSlotFlow(a, upcomingWorkday());
+    await a.getByRole("radiogroup", { name: "Available times" }).getByRole("radio").first().click();
+    await a.getByRole("button", { name: "Confirm booking" }).click();
+    await expect(a.getByRole("heading", { name: /You're booked in/ })).toBeVisible();
+    await a.goto("/appointments");
+    const href = await a.getByRole("link", { name: "Reschedule" }).getAttribute("href");
+
+    const response = await b.goto(href!);
+    expect(response?.status()).toBe(404);
+    await ctxA.close();
+    await ctxB.close();
+  });
+
   test("a slot taken by one patient disappears for the next", async ({ browser }) => {
     const date = upcomingWorkday();
     const [ctxA, ctxB] = [await browser.newContext(), await browser.newContext()];

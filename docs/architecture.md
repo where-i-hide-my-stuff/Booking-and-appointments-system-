@@ -65,3 +65,8 @@ Everything is stored as UTC instants. Working hours and the booking calendar are
 - The current user is re-read from the database on each request, so role changes and deletions apply immediately.
 - A missing appointment and one belonging to someone else produce the same error, so ids can't be probed.
 - Login errors are identical for unknown emails and wrong passwords, with comparable timing.
+- Failed logins are throttled per email (5 per 15 minutes) and per IP (30 per 15 minutes), and sign-ups per IP. Counters are rows in Postgres updated with one atomic upsert, so the limits hold across serverless instances. The IP comes from `x-forwarded-for`, which is trustworthy behind a platform proxy such as Vercel's but spoofable if the app is exposed directly.
+
+## Rescheduling
+
+Rescheduling reuses the booking rules. The server recomputes the slot list for the new day while ignoring the appointment being moved (so it can shift by less than its own length), checks the patient has no other appointment then, and applies a single `UPDATE` guarded by the same exclusion constraint. If two people race for the same slot, the database picks one winner.

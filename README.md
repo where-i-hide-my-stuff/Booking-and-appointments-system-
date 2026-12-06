@@ -18,8 +18,9 @@ Online appointment booking for a medical clinic. Patients choose a service, a do
 - **No double bookings, even under load.** A PostgreSQL `EXCLUDE` constraint rejects overlapping bookings for the same doctor, so correctness doesn't depend on application code winning a race. A test fires six simultaneous requests at one slot and asserts exactly one succeeds.
 - **Three roles.** Patients book and cancel; doctors see their own schedule and record outcomes; admins see everything. Permissions are enforced on the server, not just hidden in the UI.
 - **Clinic management for admins.** Add and edit services, add doctors (with an optional login), choose which services each doctor offers, set weekly working hours with split shifts, and block out time off. Time off can't overlap appointments that are already booked, and hiding a service or doctor never deletes history.
-- **Cancellation rules.** Patients can cancel up to 2 hours before; staff can always cancel.
-- **Email confirmations** on booking and cancellation (logged to the console by default; see [Email](#email)).
+- **Rescheduling and cancelling.** Patients can move or cancel up to 2 hours before; staff can always change appointments. A moved appointment is protected by the same no-overlap rule as a new booking.
+- **Brute-force protection.** Repeated wrong passwords lock an email for 15 minutes, with per-IP limits too. Counters live in the database, so they work on serverless hosting.
+- **Email notifications** for booking, rescheduling and cancellation. They are logged to the console by default and sent for real once a Resend key is configured (see [Email](#email)).
 - **Accessible, responsive UI** with light and dark themes, keyboard-friendly radio groups and labelled form errors.
 
 ## Tech stack
@@ -61,7 +62,7 @@ docker compose run --rm migrate npm run db:seed   # optional demo data
 |---|---|
 | `npm test` | Unit and integration tests (Vitest) against the `clinic_test` database |
 | `npm run test:coverage` | Same, with coverage |
-| `npm run test:e2e` | Browser tests (Playwright): register, book, cancel, race for a slot, access control, admin management |
+| `npm run test:e2e` | Browser tests (Playwright): register, book, reschedule, cancel, race for a slot, access control, admin management, login lockout |
 | `npm run typecheck` · `npm run lint` | Static checks |
 
 CI runs all of these on every push and pull request (`.github/workflows/ci.yml`).
@@ -85,7 +86,7 @@ tests/                  Integration helpers and Playwright end-to-end tests
 docs/                   Architecture notes and decision records
 ```
 
-More detail in [docs/architecture.md](docs/architecture.md) and the [decision records](docs/adr).
+More detail in [docs/architecture.md](docs/architecture.md), the [decision records](docs/adr) and a [portfolio case study](docs/case-study.md).
 
 ## Deploying
 
@@ -100,10 +101,14 @@ The migration enables the `btree_gist` extension, which Neon, Supabase and the o
 
 ## Email
 
-`src/lib/mailer.ts` logs messages to the server console so the project runs without external accounts. To send real email, implement `sendMail` with a provider such as Resend, Postmark or SES. Nothing else needs to change.
+By default `src/lib/mailer.ts` writes messages to the server log, so the project runs with no external accounts. To send real email through [Resend](https://resend.com):
+
+1. Create a Resend account, verify a sending domain, and create an API key.
+2. Set `RESEND_API_KEY` and `EMAIL_FROM` (for example `Cedar Family Clinic <bookings@yourdomain.com>`) in your hosting settings or `.env`.
+
+That's all: with both set, notifications are sent; with either missing, they are logged. A failed email never undoes a booking. To use another provider, change `sendMail` in that one file.
 
 ## Possible next steps
 
-- Rescheduling an appointment in one step
-- Rate limiting on login, and email verification
+- Email verification for new accounts
 - Reminder emails via a scheduled job
