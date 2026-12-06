@@ -53,7 +53,12 @@ export default async function AppointmentsPage() {
                     {a.serviceName} · {a.doctorName}
                   </p>
                 </div>
-                <AppointmentActions id={a.id} canCancel canClose={false} />
+                <div className="flex flex-col items-end gap-2">
+                  <Link href={`/appointments/${a.id}/reschedule`} className={buttonClasses("secondary", "sm")}>
+                    Reschedule
+                  </Link>
+                  <AppointmentActions id={a.id} canCancel canClose={false} />
+                </div>
               </Card>
             </li>
           ))}

@@ -7,6 +7,8 @@ const querySchema = z.object({
   doctorId: z.uuid(),
   serviceId: z.uuid(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  /** Used when rescheduling: the appointment being moved doesn't block its own neighbours. */
+  ignore: z.uuid().optional(),
 });
 
 /** Public read-only endpoint: availability isn't sensitive and the booking page needs it. */
@@ -15,7 +17,8 @@ export async function GET(request: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: "Invalid query" }, { status: 400 });
 
   try {
-    const slots = await getSlots(parsed.data);
+    const { ignore, ...rest } = parsed.data;
+    const slots = await getSlots({ ...rest, ignoreAppointmentId: ignore });
     return NextResponse.json({ slots: slots.map((s) => s.toISOString()) }, { headers: { "Cache-Control": "no-store" } });
   } catch (err) {
     if (err instanceof BookingError) return NextResponse.json({ error: err.message }, { status: 404 });

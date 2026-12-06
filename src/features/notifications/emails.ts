@@ -39,3 +39,19 @@ export function cancellationEmail(d: Details) {
     ].join("\n"),
   };
 }
+
+export function rescheduleEmail(d: Details & { previousStartsAt: Date }) {
+  return {
+    subject: `Appointment moved to ${formatDateTime(d.startsAt, d.timeZone)}`,
+    text: [
+      `Hi ${d.patientName},`,
+      ``,
+      `Your appointment at ${d.clinicName} has been rescheduled.`,
+      ``,
+      `  Was:     ${formatDateTime(d.previousStartsAt, d.timeZone)}`,
+      `  Now:     ${formatDateTime(d.startsAt, d.timeZone)} (${d.timeZone})`,
+      `  Service: ${d.serviceName}`,
+      `  Doctor:  ${d.doctorName}`,
+    ].join("\n"),
+  };
+}

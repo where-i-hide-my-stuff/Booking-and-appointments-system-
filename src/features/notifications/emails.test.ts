@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookingConfirmationEmail, cancellationEmail } from "./emails";
+import { bookingConfirmationEmail, cancellationEmail, rescheduleEmail } from "./emails";
 
 const details = {
   patientName: "Lina",
@@ -22,5 +22,12 @@ describe("emails", () => {
     const mail = cancellationEmail(details);
     expect(mail.subject).toMatch(/cancelled/i);
     expect(mail.text).toContain("General Consultation");
+  });
+
+  it("shows both the old and the new time when rescheduled", () => {
+    const mail = rescheduleEmail({ ...details, previousStartsAt: new Date("2030-01-08T08:00:00Z") });
+    expect(mail.subject).toContain("09:00");
+    expect(mail.text).toContain("Was:");
+    expect(mail.text).toContain("10:00");
   });
 });
