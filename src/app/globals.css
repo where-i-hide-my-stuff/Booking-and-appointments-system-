@@ -1,26 +1,73 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #fbfaf7;
+  --foreground: #14201f;
+  --card: #ffffff;
+  --primary: #0f766e;
+  --primary-hover: #0b5f58;
+  --primary-foreground: #ffffff;
+  --accent: #e3f1ee;
+  --muted: #eef1ef;
+  --muted-foreground: #586866;
+  --border: #dde4e1;
+  --danger: #b42318;
+  --danger-soft: #fdecea;
+  --warning-soft: #fff4dc;
+  --warning: #8a5a00;
+  --success-soft: #e2f4e8;
+  --success: #17653a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0e1514;
+    --foreground: #e8efed;
+    --card: #152120;
+    --primary: #2dd4bf;
+    --primary-hover: #5eead4;
+    --primary-foreground: #06201d;
+    --accent: #14302d;
+    --muted: #1b2a28;
+    --muted-foreground: #9db1ad;
+    --border: #263836;
+    --danger: #f97066;
+    --danger-soft: #3a1b18;
+    --warning-soft: #392a0c;
+    --warning: #f5c04a;
+    --success-soft: #12301f;
+    --success: #6ddb94;
+  }
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
