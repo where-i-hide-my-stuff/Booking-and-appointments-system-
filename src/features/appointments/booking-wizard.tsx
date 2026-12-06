@@ -1,14 +1,16 @@
 "use client";
 
-import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { CalendarCheck, Check, Clock, Loader2 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { CalendarCheck, Check, Clock } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Button, buttonClasses } from "@/components/ui/button";
+import { QueryProvider } from "@/components/query-provider";
 import { Card } from "@/components/ui/card";
-import { formatDateTime, formatTime } from "@/lib/datetime";
+import { formatDateTime } from "@/lib/datetime";
 import { cn, formatPrice } from "@/lib/utils";
 import { bookAction } from "./actions";
+import { SlotPicker } from "./slot-picker";
 
 export interface WizardService {
   id: string;
@@ -34,11 +36,10 @@ interface Props {
 }
 
 export function BookingWizard(props: Props) {
-  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 0, retry: 1 } } }));
   return (
-    <QueryClientProvider client={client}>
+    <QueryProvider>
       <Wizard {...props} />
-    </QueryClientProvider>
+    </QueryProvider>
   );
 }
 
@@ -72,15 +73,7 @@ function Wizard({ services, doctors, timeZone, today, maxDate }: Props) {
   const doctor = doctors.find((d) => d.id === doctorId);
   const availableDoctors = doctors.filter((d) => serviceId && d.serviceIds.includes(serviceId));
 
-  const slotsQuery = useQuery({
-    queryKey: ["slots", doctorId, serviceId, date],
-    enabled: Boolean(doctorId && serviceId && date),
-    queryFn: async ({ signal }) => {
-      const res = await fetch(`/api/slots?doctorId=${doctorId}&serviceId=${serviceId}&date=${date}`, { signal });
-      if (!res.ok) throw new Error("Could not load times");
-      return ((await res.json()) as { slots: string[] }).slots;
-    },
-  });
+  const queryClient = useQueryClient();
 
   function confirm() {
     if (!doctorId || !serviceId || !slot) return;
@@ -92,7 +85,7 @@ function Wizard({ services, doctors, timeZone, today, maxDate }: Props) {
       } else {
         setError(result.error);
         setSlot(undefined);
-        slotsQuery.refetch(); // the slot may have just been taken, so show fresh availability
+        queryClient.invalidateQueries({ queryKey: ["slots"] }); // the slot may have just been taken, so show fresh availability
       }
     });
   }
@@ -181,63 +174,20 @@ function Wizard({ services, doctors, timeZone, today, maxDate }: Props) {
         {doctor && (
           <section aria-labelledby="step-time">
             <StepHeading id="step-time" n={3} title="Pick a date and time" done={!!slot} />
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center gap-3">
-                <label htmlFor="date" className="text-sm font-medium">
-                  Date
-                </label>
-                <input
-                  id="date"
-                  type="date"
-                  value={date}
-                  min={today}
-                  max={maxDate}
-                  onChange={(e) => {
-                    setDate(e.target.value);
-                    setSlot(undefined);
-                  }}
-                  className="h-10 rounded-lg border border-border bg-card px-3 text-sm"
-                />
-                <span className="text-xs text-muted-foreground">Times shown in clinic time ({timeZone})</span>
-              </div>
-
-              {slotsQuery.isPending && (
-                <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
-                  <Loader2 className="size-4 animate-spin" aria-hidden /> Loading available times…
-                </p>
-              )}
-              {slotsQuery.isError && (
-                <p role="alert" className="text-sm text-danger">
-                  Couldn&apos;t load times. Please try again.
-                </p>
-              )}
-              {slotsQuery.data?.length === 0 && (
-                <p className="rounded-lg bg-muted px-4 py-3 text-sm text-muted-foreground">
-                  No times available on this day. Try another date.
-                </p>
-              )}
-              {!!slotsQuery.data?.length && (
-                <div role="radiogroup" aria-label="Available times" className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
-                  {slotsQuery.data.map((iso) => (
-                    <button
-                      key={iso}
-                      type="button"
-                      role="radio"
-                      aria-checked={iso === slot}
-                      onClick={() => setSlot(iso)}
-                      className={cn(
-                        "h-10 rounded-lg border text-sm font-medium transition-colors",
-                        iso === slot
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border bg-card hover:bg-muted",
-                      )}
-                    >
-                      {formatTime(iso, timeZone)}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            <SlotPicker
+              doctorId={doctor.id}
+              serviceId={service!.id}
+              date={date}
+              onDateChange={(d) => {
+                setDate(d);
+                setSlot(undefined);
+              }}
+              slot={slot}
+              onSlotChange={setSlot}
+              timeZone={timeZone}
+              today={today}
+              maxDate={maxDate}
+            />
           </section>
         )}
       </div>
