@@ -27,7 +27,8 @@ export default defineConfig({
   ],
   webServer: {
     command: `npm run build && npm run start -- -p ${PORT}`,
-    url: `http://localhost:${PORT}`,
+    // /login needs no database, so it is ready before the global setup has migrated and seeded.
+    url: `http://localhost:${PORT}/login`,
     timeout: 240_000,
     reuseExistingServer: !process.env.CI,
     env: {
