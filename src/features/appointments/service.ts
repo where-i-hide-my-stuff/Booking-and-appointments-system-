@@ -260,3 +260,8 @@ export function listAll(filter: { statuses?: AppointmentStatus[]; limit?: number
   const filtered = filter.statuses?.length ? q.where(inArray(appointments.status, filter.statuses)) : q;
   return filtered.orderBy(desc(appointments.startsAt)).limit(filter.limit ?? 200);
 }
+
+export async function getAppointmentDetail(id: string, d: Db = db) {
+  const [row] = await detailQuery(d).where(eq(appointments.id, id)).limit(1);
+  return row ?? null;
+}
