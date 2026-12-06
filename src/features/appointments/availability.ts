@@ -94,3 +94,20 @@ export function localDateOf(instant: Date, timeZone: string): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
+
+/** Converts a clinic-local `YYYY-MM-DDTHH:mm` (as from `<input type="datetime-local">`) to an instant. */
+export function localDateTimeToInstant(value: string, timeZone: string): Date {
+  const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/.exec(value);
+  if (!m) throw new Error(`Invalid date-time "${value}", expected YYYY-MM-DDTHH:mm`);
+  const hours = Number(m[2]);
+  const minutes = Number(m[3]);
+  if (hours > 23 || minutes > 59) throw new Error(`Invalid time in "${value}"`);
+  return localMinuteToInstant(m[1], hours * 60 + minutes, timeZone);
+}
+
+/** Clinic-local `YYYY-MM-DDTHH:mm` for an instant, the inverse of `localDateTimeToInstant`. */
+export function instantToLocalDateTime(instant: Date, timeZone: string): string {
+  const d = new TZDate(instant.getTime(), timeZone);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${localDateOf(instant, timeZone)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
