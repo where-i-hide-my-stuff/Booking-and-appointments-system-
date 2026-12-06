@@ -1,0 +1,39 @@
+# Run the whole stack:   docker compose up --build
+# Load demo data:        docker compose run --rm migrate npm run db:seed
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: clinic
+      POSTGRES_PASSWORD: clinic
+      POSTGRES_DB: clinic
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clinic"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  migrate:
+    build: { context: ., target: tools }
+    environment:
+      DATABASE_URL: postgresql://clinic:clinic@db:5432/clinic
+      SESSION_SECRET: ${SESSION_SECRET:-local-dev-only-secret-local-dev-only-0123}
+    depends_on:
+      db: { condition: service_healthy }
+
+  web:
+    build: { context: ., target: runner }
+    ports: ["3000:3000"]
+    environment:
+      DATABASE_URL: postgresql://clinic:clinic@db:5432/clinic
+      SESSION_SECRET: ${SESSION_SECRET:-local-dev-only-secret-local-dev-only-0123}
+      CLINIC_TIMEZONE: ${CLINIC_TIMEZONE:-Asia/Beirut}
+      NEXT_PUBLIC_CLINIC_NAME: ${NEXT_PUBLIC_CLINIC_NAME:-Cedar Family Clinic}
+    depends_on:
+      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+
+volumes:
+  pgdata:
