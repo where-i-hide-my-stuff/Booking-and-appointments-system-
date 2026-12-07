@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clinic Booking System · Screenshots</title>
+  <meta name="description" content="Screenshots of a full-stack clinic appointment booking system built with Next.js, TypeScript and PostgreSQL.">
+  <style>
+    :root {
+      --bg: #fbfaf7; --fg: #14201f; --card: #ffffff; --primary: #0f766e; --primary-fg: #ffffff;
+      --accent: #e3f1ee; --muted: #586866; --border: #dde4e1; --shadow: 0 1px 2px rgb(20 32 31 / .06), 0 8px 24px rgb(20 32 31 / .06);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0e1514; --fg: #e8efed; --card: #152120; --primary: #2dd4bf; --primary-fg: #06201d;
+        --accent: #14302d; --muted: #9db1ad; --border: #263836; --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 8px 24px rgb(0 0 0 / .35);
+      }
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    a { color: var(--primary); }
+    :focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: 4px; }
+    .wrap { width: min(1120px, 100% - 32px); margin-inline: auto; }
+
+    header.hero { background: var(--accent); border-bottom: 1px solid var(--border); padding: 56px 0 48px; }
+    .eyebrow { color: var(--primary); font-size: .8rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; margin: 0 0 12px; }
+    h1 { font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.1; letter-spacing: -.02em; margin: 0 0 16px; }
+    .lead { max-width: 62ch; color: var(--muted); font-size: 1.125rem; margin: 0 0 24px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 28px; }
+    .btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 10px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); background: var(--card); color: var(--fg); }
+    .btn.primary { background: var(--primary); color: var(--primary-fg); border-color: transparent; }
+    .stats { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
+    .stats li { background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 4px 14px; font-size: .875rem; }
+    .stats strong { color: var(--primary); }
+
+    main { padding: 48px 0 24px; }
+    section { margin-bottom: 56px; }
+    h2 { font-size: 1.6rem; letter-spacing: -.01em; margin: 0 0 4px; }
+    .sub { color: var(--muted); margin: 0 0 24px; }
+    .grid { display: grid; gap: 24px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    figure { margin: 0; background: var(--card); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column; }
+    figure a.shot { display: block; background: var(--accent); }
+    figure img { display: block; width: 100%; height: auto; }
+    figure.tall a.shot { max-height: 520px; overflow: hidden; position: relative; }
+    figure.tall a.shot::after { content: "Click to see the full page"; position: absolute; inset: auto 0 0 0; padding: 40px 16px 12px; text-align: center; font-size: .85rem; font-weight: 600; color: var(--fg); background: linear-gradient(transparent, var(--card)); }
+    figure.mobile a.shot { display: flex; justify-content: center; padding: 20px 0 0; max-height: 520px; overflow: hidden; }
+    figure.mobile img { width: min(260px, 70%); border: 1px solid var(--border); border-radius: 22px 22px 0 0; border-bottom: 0; }
+    figcaption { padding: 16px 20px 20px; }
+    figcaption h3 { font-size: 1.05rem; margin: 0 0 4px; }
+    figcaption p { margin: 0; color: var(--muted); font-size: .95rem; }
+
+    .features { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); list-style: none; padding: 0; margin: 0; }
+    .features li { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; }
+    .features h3 { margin: 0 0 6px; font-size: 1rem; }
+    .features p { margin: 0; color: var(--muted); font-size: .92rem; }
+
+    pre { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; overflow-x: auto; font-size: .9rem; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .note { background: var(--accent); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; color: var(--muted); font-size: .95rem; }
+    footer { border-top: 1px solid var(--border); padding: 28px 0 40px; color: var(--muted); font-size: .9rem; }
+
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } .features { grid-template-columns: 1fr; } }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <p class="eyebrow">Portfolio project</p>
+      <h1>Clinic Booking System</h1>
+      <p class="lead">Patients book online, doctors see their day, and admins run the clinic. Overlapping bookings are impossible by design, even when two people click the same slot at the same moment.</p>
+      <div class="actions">
+        <a class="btn primary" href="https://github.com/where-i-hide-my-stuff/Booking-and-appointments-system-">View the code on GitHub</a>
+        <a class="btn" href="https://github.com/where-i-hide-my-stuff/Booking-and-appointments-system-/blob/main/docs/case-study.md">Read the case study</a>
+      </div>
+      <ul class="stats" aria-label="Project at a glance">
+        <li><strong>Next.js 16</strong> · TypeScript · PostgreSQL</li>
+        <li><strong>97</strong> unit &amp; integration tests</li>
+        <li><strong>13</strong> browser tests</li>
+        <li>CI + Docker</li>
+      </ul>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p class="note">These are screenshots of the running application. This page is a static preview; the app itself needs a server and a database, so it can't run on GitHub Pages. Click any image to open it full size.</p>
+
+    <section aria-labelledby="patients" style="margin-top:40px">
+      <h2 id="patients">For patients</h2>
+      <p class="sub">From finding a time to managing the booking, in a few clicks.</p>
+      <div class="grid">
+        <figure>
+          <a class="shot" href="screenshots/01-landing.png"><img src="screenshots/01-landing.png" width="1280" height="800" alt="Landing page with a headline, a three-step explanation of booking, services and doctors" loading="lazy"></a>
+          <figcaption><h3>Landing page</h3><p>Services with duration and price, and the doctors who offer them.</p></figcaption>
+        </figure>
+        <figure>
+          <a class="shot" href="screenshots/03-booking.png"><img src="screenshots/03-booking.png" width="1280" height="800" alt="Booking page with service and doctor chosen, a grid of available time slots and an appointment summary" loading="lazy"></a>
+          <figcaption><h3>Booking flow</h3><p>Pick a service, a doctor and a time from live availability. Times are shown in clinic time, and the server re-checks every slot.</p></figcaption>
+        </figure>
+        <figure>
+          <a class="shot" href="screenshots/04-my-appointments.png"><img src="screenshots/04-my-appointments.png" width="1280" height="800" alt="List of the patient's upcoming appointments with a cancel button on each" loading="lazy"></a>
+          <figcaption><h3>My appointments</h3><p>Upcoming visits and history, with rescheduling and cancelling up to 2 hours before.</p></figcaption>
+        </figure>
+        <figure class="mobile">
+          <a class="shot" href="screenshots/07-mobile-landing.png"><img src="screenshots/07-mobile-landing.png" width="780" height="1688" alt="The landing page on a phone-sized screen" loading="lazy"></a>
+          <figcaption><h3>Mobile</h3><p>Responsive down to phone width, with light and dark themes.</p></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section aria-labelledby="doctors">
+      <h2 id="doctors">For doctors</h2>
+      <p class="sub">Each doctor signs in to see only their own schedule.</p>
+      <div class="grid">
+        <figure>
+          <a class="shot" href="screenshots/06-doctor.png"><img src="screenshots/06-doctor.png" width="1280" height="800" alt="A doctor's schedule for today and upcoming days" loading="lazy"></a>
+          <figcaption><h3>Daily schedule</h3><p>Patients, services and notes by day, with buttons to record completed visits and no-shows.</p></figcaption>
+        </figure>
+        <figure>
+          <a class="shot" href="screenshots/02-login.png"><img src="screenshots/02-login.png" width="1280" height="800" alt="Sign-in page" loading="lazy"></a>
+          <figcaption><h3>Sign in</h3><p>Role-based access. Repeated wrong passwords temporarily lock the account.</p></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section aria-labelledby="admins">
+      <h2 id="admins">For admins</h2>
+      <p class="sub">Everything the clinic needs to run itself, with no developer involved.</p>
+      <div class="grid">
+        <figure>
+          <a class="shot" href="screenshots/05-admin.png"><img src="screenshots/05-admin.png" width="1280" height="800" alt="Admin dashboard with appointment counts and a filterable table of all appointments" loading="lazy"></a>
+          <figcaption><h3>Dashboard</h3><p>Today, upcoming, completed and cancelled at a glance, with status filters.</p></figcaption>
+        </figure>
+        <figure>
+          <a class="shot" href="screenshots/08-admin-services.png"><img src="screenshots/08-admin-services.png" width="1280" height="900" alt="Admin services screen listing each service with its duration and price" loading="lazy"></a>
+          <figcaption><h3>Services</h3><p>Add, edit and hide services. Hiding never deletes history.</p></figcaption>
+        </figure>
+        <figure class="tall" style="grid-column: 1 / -1">
+          <a class="shot" href="screenshots/09-admin-doctor.png"><img src="screenshots/09-admin-doctor.png" width="1280" height="2215" alt="Admin page for one doctor with profile, offered services, weekly working hours and time off" loading="lazy"></a>
+          <figcaption><h3>Doctor management</h3><p>Profile, which services each doctor offers, weekly hours with split shifts, and time off. Time off can't overlap appointments that are already booked.</p></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section aria-labelledby="engineering">
+      <h2 id="engineering">Under the hood</h2>
+      <p class="sub">The parts that don't show in a screenshot.</p>
+      <ul class="features">
+        <li><h3>No double bookings</h3><p>A PostgreSQL exclusion constraint rejects overlaps. A test fires six simultaneous requests at one slot and asserts exactly one wins.</p></li>
+        <li><h3>Server decides, not the browser</h3><p>Slots are recomputed on the server for every booking. Roles and ownership are enforced there too.</p></li>
+        <li><h3>Daylight-saving safe</h3><p>Availability is a pure, timezone-aware function, tested across a clock change.</p></li>
+        <li><h3>Tested for real</h3><p>Integration tests run against real PostgreSQL. Browser tests drive the whole flow.</p></li>
+        <li><h3>Secure by default</h3><p>Hashed passwords, signed httpOnly cookies, rate-limited login, and identical errors for unknown emails and wrong passwords.</p></li>
+        <li><h3>Ships like a product</h3><p>GitHub Actions on every pull request, a Docker image, migrations, and decision records.</p></li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="run">
+      <h2 id="run">Run it yourself</h2>
+      <p class="sub">Needs Node 22+ and PostgreSQL 16, or Docker.</p>
+<pre><code>git clone https://github.com/where-i-hide-my-stuff/Booking-and-appointments-system-.git
+cd Booking-and-appointments-system-
+cp .env.example .env
+npm install
+npm run db:migrate &amp;&amp; npm run db:seed
+npm run dev</code></pre>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">Demo project with fictional clinic, doctors and patients. Source and documentation on <a href="https://github.com/where-i-hide-my-stuff/Booking-and-appointments-system-">GitHub</a>.</div>
+  </footer>
+</body>
+</html>
