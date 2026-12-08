@@ -6,7 +6,10 @@ import { RegisterForm } from "@/features/auth/auth-form";
 import { HOME_BY_ROLE } from "@/features/auth/home";
 import { safeRedirectPath } from "@/features/auth/schemas";
 
-export const metadata: Metadata = { title: "Create account" };
+export const metadata: Metadata = {
+  title: "Create account",
+  description: "Create a free patient account to book clinic appointments online.",
+};
 
 export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const { next } = await searchParams;

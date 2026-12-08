@@ -6,7 +6,10 @@ import { LoginForm } from "@/features/auth/auth-form";
 import { HOME_BY_ROLE } from "@/features/auth/home";
 import { safeRedirectPath } from "@/features/auth/schemas";
 
-export const metadata: Metadata = { title: "Sign in" };
+export const metadata: Metadata = {
+  title: "Sign in",
+  description: "Sign in to book and manage your clinic appointments.",
+};
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const { next } = await searchParams;

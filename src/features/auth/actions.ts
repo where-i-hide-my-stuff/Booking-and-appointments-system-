@@ -3,6 +3,7 @@
 import { validationFailure, type ActionResult } from "@/lib/action-result";
 import { HOME_BY_ROLE } from "./home";
 import { headers } from "next/headers";
+import { clientIpFrom } from "./client-ip";
 import { setSessionCookie } from "./dal";
 import { loginSchema, registerSchema, safeRedirectPath } from "./schemas";
 import { checkLimit, clearLimit, describeWait, recordHit } from "./rate-limit";
@@ -16,8 +17,7 @@ const REGISTER_WINDOW = 60 * 60;
 const REGISTER_PER_IP = 10;
 
 async function clientIp() {
-  const forwarded = (await headers()).get("x-forwarded-for");
-  return forwarded?.split(",")[0].trim() || "unknown";
+  return clientIpFrom(await headers());
 }
 
 const tooMany = (seconds: number): ActionResult<never> => ({
