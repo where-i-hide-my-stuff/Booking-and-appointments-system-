@@ -6,7 +6,10 @@ import { BOOKING_HORIZON_DAYS } from "@/features/appointments/service";
 import { listActiveDoctors, listActiveServices } from "@/features/catalog/queries";
 import { env } from "@/lib/env";
 
-export const metadata: Metadata = { title: "Book an appointment" };
+export const metadata: Metadata = {
+  title: "Book an appointment",
+  description: "Choose a service, a doctor and a time, and get instant confirmation.",
+};
 
 export default async function BookPage() {
   await requireUser(["patient"], "/book");

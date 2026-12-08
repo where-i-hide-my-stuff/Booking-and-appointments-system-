@@ -8,9 +8,18 @@ import "./globals.css";
 
 const clinicName = process.env.NEXT_PUBLIC_CLINIC_NAME ?? "Cedar Family Clinic";
 
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");
+
+const description = "Book your clinic appointment online: pick a service, a doctor and a time that suits you.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: { default: clinicName, template: `%s · ${clinicName}` },
-  description: "Book your clinic appointment online in under a minute.",
+  description,
+  openGraph: { title: clinicName, description, siteName: clinicName, type: "website" },
+  twitter: { card: "summary_large_image", title: clinicName, description },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
